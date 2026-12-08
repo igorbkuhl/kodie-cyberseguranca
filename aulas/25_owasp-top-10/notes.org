@@ -1,0 +1,118 @@
+* Categorias mais críticas
+** A01: Broken Access Control
+Usuário age fora das permissões autorizadas.
+
+*** Exemplos
+- /admin sem permissão
+- IDOR via user​_id
+- role alterada no request
+
+*** Mitigações
+- Menor privilégio
+- Validação server-side
+- Testes em cada release
+
+
+** A02: Cryptographic Failures
+Causado pelo uso de HTTP, MD5 e chaves expostas.
+
+*** Defesa
+- HTTPS e Argon2/BCrypt
+- AES-256 - rotação de secrets
+
+
+** A03: Injection
+*** Exemplo
+#+begin_scr python
+input = "1 OR 1=1 --"
+query = "SELECT * FROM users WHERE id = " + input
+#+end_src
+
+*** Defesa
+- Prepared Statements (ORM)
+- Nunca concatenar entradas
+
+
+** A04: Insecure Design
+Falhas estruturais na arquitetura: ausência de rate limit, fluxos sem abuso previsto.
+
+*** Solução
+Threat Modeling antes do código.
+
+
+** A05: Security Misconfiguration
+Credenciais padrões, serviços abertos e stack traces expostos.
+
+*** Defesa
+- Hardening
+- Alteração de defaults
+- Revisão e IaC com políticas.
+
+
+** A06: Vulnerable and Outdated Components
+=CVE-2021-44228=
+Log4Shell, causando impacto global.
+
+*** Defesa
+- Inventário de dependências (SBOM)
+- SCA + atualizações automatizadas
+- Dependabot / Renovate
+
+
+** A07: Identification and Authentication Failures
+*** Exemplos
+- Senhas fracas
+- Ausência de MFA
+- Tokens expostos
+
+*** Defesa
+- MFA obrigatório
+- Política forte de senhas
+- Invalidação de sessão
+
+
+** A08: Software and Data Integrity Failures
+*** Exemplos
+- SolarWinds 2020
+- Código malicioso no CI/CD
+
+*** Defesa
+- Assinaturas digitais
+- Pipeline protegido com code signing
+
+
+** A09: Security Logging and Monitoring Failures
+*** Exemplos
+- Sem logs e alertas
+- Longos períodos de tempo sem detectar brechas de segurança
+
+*** Defesa
+- Alertas com SIEM
+- Testes regulares
+
+
+** A10: Server-Side Request Forgery (SSRF)
+*** Exemplos
+- Servidor busca por URL não validada
+- Metadados de nuvem expostos
+
+*** Defesa
+- Allowlist rígida
+- Bloqueio de redes internas
+
+
+* Ferramentas para identificação de vulnerabilidades
+** Reconhecimento
+[[https://www.zaproxy.org/download/][OWASP ZAP]]: scanner de proxies
+
+** Interceptador
+[[https://portswigger.net/burp/communitydownload][Burp Community]]: testes de proxy
+
+** Teste de inputs
+[[https://github.com/sullo/nikto][Nikto]]: scanner web
+
+** Validação de respostas
+[[https://github.com/sqlmapproject/sqlmap][sqlmap]]: injeção SQL
+
+** Documentação
+[[https://owasp.org/projects/Dependency-Check][Dependency-Check]]: resumo de dependências

@@ -1,0 +1,65 @@
+* Camadas de um ataque
+- 7. Políticas & Treinamento
+- 6. Segurança Física
+- 5. Perímetro - Firewall/WAF/IDS
+- 4. Rede - DMZ/WLANs/Subnets
+- 3. Host - Hardening/EDR
+- 2. Aplicação - SAST/Patch
+- 1. Dados - Criptografia/DLP/Backup
+
+** Notas
+- IDS: monitoramento de comportamentos suspeitos na rede
+- WAF: firewall para páginas web
+- DMZ: zonas desmilitarizadas
+
+
+* Vulnerabilidades encontradas previamente
+| Achado                              | Camada de falha        | Ação a tomar                    |
+|-------------------------------------+------------------------+---------------------------------|
+| Porta 21 - vsftpd 2.3.4             | Segurança de Host      | Desativar FTP / Aplicar patch   |
+| Security Group 0.0.0.0/0 - porta 22 | Segurança de Perímetro | Restringir SSH por IP / bastion |
+| S3 bucket público                   | Segurança de Dados     | Bloquear acesso público         |
+| Metadata endpoints sem auth         | Segurança de Host      | Habilitar IMDSv2                |
+| Samba 3.0.20 sem patch              | Segurança de Host      | Patch ou desativar serviço      |
+
+
+* Medidas de segurança
+** Preventivo
+- Firewall deny
+- MFA
+- IMDSv2
+- Security Group restrito
+
+** Detectivo
+- IDS/IPS alerta
+- SIEM correlacoinal
+- CloudTrail logs
+- Nmap detectado
+
+** Reativo
+- Bloquear IP
+- Revogar credenciais
+- Isolar instância
+- Acionar runbook
+
+
+* Permissões
+** Acesso total
+#+begin_src js-json
+{
+  "Effect": "Allow",
+  "Action": "*",
+  "Resoruce": "*"
+}
+#+end_src
+Qualquer ação em qualquer recurso.
+
+** Acesso cirúrgico
+#+begin_src js-json
+{
+  "Effect": "Allow",
+  "Action": ["s3:GetObject"],
+  "Resource": ".../relatorios/*"
+}
+#+end_src
+Apenas leitura, na pasta ~relatorios~, nesse bucket.

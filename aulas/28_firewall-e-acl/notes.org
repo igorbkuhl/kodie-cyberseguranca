@@ -1,0 +1,103 @@
+* Firewall
+Inspeciona o tráfego e decide, por regrs, se cada pacote passa ou é bloqueado.
+
+- Sem firewall: porta aberta para todos;
+- Packet filter: filtra endereço e porta;
+- Stateful: rastreia a conexão.
+
+
+* Stateless vs Stateful
+A diferença está no contexto: pacote isolado ou conversa completa.
+
+** Stateless
+Analisa pacotes isolados. É rápido e sem contexto.
+Ex.: iptables básico, NACLs AWS.
+
+** Stateful
+Rastreia ~SYN -> ESTABLISHED -> CLOSE~. Reconhece respostas legítimas.
+Ex.: UFW, Security Groups AWS.
+
+
+* ACL – Access Control List
+Lista ordenada que permite ou nega por origem, destino, porta e protocolo.
+
+1. Lidas de cima para baixo;
+2. Primeira regra que passa é aplicada;
+3. No final: implicit deny.
+
+** Como uma ACL se parece
+A ordem é parte da política, partindo de cima para baixo.
+Mesma lógica para ACLs Cisco e NACLs AWS.
+
+#+begin_src shell
+# permite SSH apenas com o IP do bastion
+iptables -A INPUT -s 10.0.1.50 -p tcp --dport 22 -j ACCEPT
+
+# permite HTTP e HTTPS de qualquer origem
+iptables -A INPUT -p tcp --dport 80 -j ACCEPT
+iptables -A INPUT -p tcp --dport 443 -j ACCEPT
+
+# bloqueia todas as outras portas
+iptables -A INPUT -j DROP
+#+end_src
+
+
+* Demonstração UFW
+#+begin_src shell
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 2222/tcp    # SSH customizado
+ufw allow 80/tcp      # HTTP
+ufw allow 443/tcp     # HTTPS
+ufw enable
+ufw status verbose
+#+end_src
+
+
+* Relação entre UFW e iptables
+Abaixo temos uma comparação entre ambos os comandos:
+#+begin_src shell
+# comando utilizado
+ufw allow 443/tcp
+
+# tradução do ufw
+iptables -A INPUT -p tcp --dport 443 -j ACCEPT
+#+end_src
+
+- ufw: utiliza comandos simplificados
+- iptables: oferece mais opções de personalização
+
+
+* Security Groups
+Nome para o firewall stateful da AWS, fornece proteção associada à instância EC2 e à interface de rede.
+Permite respostas automaticamente, aceita apenas regras de PERMIT e está accosiado à instância, não à subnet.
+Abaixo temos uma demonstração de configuração:
+
+| type  | protocol | port | origin       |
+|-------+----------+------+--------------|
+| HTTPS | TCP      |  443 | 0.0.0.0/0    |
+| SSH   | TCP      |   22 | 10.0.1.50/32 |
+
+
+* NACLs
+Nome para o firewall stateless da AWS, onde cada direção precisa de regras explícitas.
+Possui regras de entrada e saída, suporta ALLOW e DENY e usa numeração crescente para definir a ordem.
+Abaixo temos uma comparação com Security Groups:
+
+| caracteristica | Security Group | NACL      |
+|----------------+----------------+-----------|
+| nível          | instância      | subnet    |
+| estado         | stateful       | stateless |
+| deny explícito | não            | sim       |
+| ordem          | sem ordem      | numerada  |
+
+
+* Cenários de uso
+Escolha pelo nível de controle, tal como host, instância ou subnet.
+
+| ferramenta     | onde          | stateful      | deny | melhor para                 |
+|----------------+---------------+---------------+------+-----------------------------|
+| ufw            | linux         | sim           | sim  | hardening de servidores     |
+| iptables       | linux         | sim/conntrack | sim  | regras avançadas e scripts  |
+| Security Group | AWS EC2 / ENI | sim           | não  | controle por instância      |
+| NACL           | AWS Subnet    | não           | sim  | bloqueios amplos por subnet |

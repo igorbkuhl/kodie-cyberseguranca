@@ -1,0 +1,166 @@
+* Introdução
+“Em 2020, o ataque à SolarWInds ficou ativo por 9 meses antes de ser detectado. 18.000 organizações foram afetadas – incluindo agxencias do governo americano. Por que demorou tanto?”
+Hipótese: falta de correlação e monitoramento centralizado.
+
+
+* Porque é impossível monitorar manualmente
+Milhões de eventos e múltiplas fontes. Um analista não acompanha tudo.
+
+#+begin_src diff
++ 01   09:41:02 auth FAIL user=ana src=10.4.8.22
++ 02   09:43:18 file READ path=/finance/clientes.csv
+- 03   09:45:51 net  OUT  bytes=824MB dst=185.44.x.x
+#+end_src
+
+Itens correlacionados indica um ataque em andamento.
+
+
+* Security Information and Event Management
+SIEM é a junção entre SIM e SEM, onde:
+- SIM
+  - informação
+  - retenção
+  - contexto
+- SEM
+  - eventos
+  - tempo real
+  - resposta
+
+SIEM trata de:
+- coleta
+- normalização
+- correlação
+- alertas
+- retenção
+- forense
+
+
+* Como os dados fluem
+Partindo do evento bruto à açfo coordenada, o fluxo segue a seguinte estrutura:
+1. fontes
+2. agentes
+3. pipeline
+4. correlação
+5. Indices
+6. dashboard
+7. SOAR
+
+** Soluções
+- Splunk
+- QRadar
+- Sentinel
+- Elastic + Wazuh
+
+
+* Uso em sistemas diferentes
+Normalizar é traduzir eventos para um esquema comum.
+
+- Linux
+  ~sshd[2181]: Failed password for ana from 10.0.0.8~
+- Windows
+  ~4625 | Logon failed | Account: ana | Workstation: WS-07~
+- Cisco ASA
+  ~%ASA-6-106100 deny tcp src outside:10.0.0.8/51122~
+
+Sugestão de esquema:
+~event.type=autentication  outcome=failure  user=ana  src.ip=10.0.0.8~
+
+
+* Tipos de correlação aplicadas pelo SIEM
+- Rule-based
+  ~IF falhas > 5 THEN alert~
+- Statistical
+  Desvio da baseline
+- Behavioral / ML
+  UEBA detecta anomalias
+- Threat intel
+  IP ou domínio malicioso
+
+** Configuração
+#+begin_src xml
+<rule id="BF-01" level="10">
+  <if_matched_sid>login_fail</if_matched_sid>
+  <frequency>5</frequency>
+  <timeframe>60</timeframe>
+</rule>
+#+end_src
+
+
+* O que é detectado pelo SIEM
+1. Brute force
+2. Lateral movement
+3. Exfiltration
+4. Privilege Escalation
+5. Malware C2
+6. Insider threat
+
+
+* Wazuh: SIEM open-source
+Componentes modulares para detecção, indexação e visualização.
+O Wazuh possui os seguintes recursos:
+- Agent
+- Manager
+- Indexer
+- Dashboard
+
+** Configuração
+#+begin_src xml
+<rule id="100501" level="12">
+  <decoded_as>json</decoded_as>
+  <field name="event.action">blocked</field>
+  <description>Ameaça bloqueada</description>
+</rule>
+#+end_src
+
+*** Legenda
+- decoders: traduzem logs
+- rules: correlacionam eventos
+- level: define severidade
+- integrações: acionam resposta
+
+
+* Mapa de ataques do MITRE ATT&CK
+| Evento detectado            | Técnica MITRE                         |
+|-----------------------------+---------------------------------------|
+| Múltiplos logins falhos     | T1110 - Brute Force                   |
+| Execução remota via serviço | T1021 - Remote Services               |
+| Upload anômalo para nuvem   | T1567 - Exfiltration Over Web Service |
+
+** Metodologia
+1. Entender fases
+2. Priorizar resposta
+3. Reportar com linguagem padrão
+
+
+* Exemplo de log suspeito
+#+begin_src text
+09:12:04  FAIL login user=marina src=45.8.1.20
+09:12:11  FAIL login user=marina src=45.8.1.20
+09:12:19  SUCCESS login user=marina src=45.8.1.20
+09:14:02  CREATE admin user=backup​_ops
+09:16:48  EXPORT /customers/all.csv bytes=910MB
+#+end_src
+
+Aqui, um atacante realizou o login, criou um usuário administrador e exfiltra quase 1GB de dados.
+
+
+* Dificuldades da operação na prática
+- falsos positivos
+- falsos negativos
+- volume
+- custo
+- expertise
+
+A operação melhora com:
+- tuning contínuo
+- threat intelligence
+- SOAR
+
+
+* Uso de cada ferramenta
+|          | SIEM                | EDR              | IDS/IPS            |
+|----------+---------------------+------------------+--------------------|
+| escopo   | Organização         | Endpoint         | Rede               |
+| detecção | Correlação          | Comportamento    | Tráfego/assinatura |
+| resposta | Orquestração        | Isolar/remediar  | Bloquear conexão   |
+| visão    | Central e histórica | Profunda no host | Perímetro e fluxo  |

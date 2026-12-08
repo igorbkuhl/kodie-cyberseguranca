@@ -1,0 +1,130 @@
+* Segmentação de rede
+Isola a rede em partes menores e cria limites de acesso e pontos de controle, assim limitando o movimento lateral, reduzindo blast radius, aplicando menor privilégio e melhorando a visibilidade.
+
+
+* VLAN
+Um switch físico dividido em switches lógicos isolados.
+=IEEE 802.1Q - 12 bits - até 4094 VLANs=
+
+Abaixo, uma demonstração do uso da VLAN:
+Switch físico - 302.1Q
+- RH - VLAN 10
+  ACCESS PORT
+  conecta um host a uma VLAN
+- TI - VLAN 20
+  TRUNK PORT
+  transporta múltiplas VLANs
+- FINANCEIRO - VLAN 30
+
+** Como se comunicam
+Roteador ou switch na camada 3 age como ponto de controle para ACLs.
+Isolamento é padrão. Comunicação é exceção controlada.
+
+1. VLAN A - RH
+2. ROTEADOR L3
+   ACL: permite 443
+3. VLAN B - APPS
+
+
+* Arquitetura DMZ
+Encurtamento de Zona Desmilitarizada, é a subnet intermediária entre a Internet e a rede interna.
+
+Vai para a DMZ:
+- Web servers
+- Mail servers
+- DNS público
+- Revers proxy
+
+Nunca vai para a DMZ:
+- Banco de dados
+- Sistemas internos
+- Active Directory
+- Backups
+
+** Utilizando dois firewalls
+Mesmo no web server, o atacante ainda enfrenta o firewall interno antes do db.
+Cada requisição externa passa pelas camadas na seguinte ordem:
+
+1. Internet
+2. Firewall externo
+3. DMZ
+   - Web
+   - Proxy
+   - DNS
+4. Firewall interno
+5. Rede interna
+   - DB
+   - App
+   - Active Directory
+
+** Onde colocar cada componente
+Subnet pública:
+- Frontend
+- Proxy
+
+Subnet privada:
+- API
+- DB
+- Keycloak
+
+
+* Microsegmentação
+Dentro da mesma VLAN, a comunicação costuma ser livre.
+A solução para possíveis ataques à essa brecha é controlar cada carga de trabalho com permissões explícitas.
+
+
+* Zero Trust
+Framework para evitar incidentes relacionados a engenharia social.
+Lema: =“Nunca confie, sempre verifique.”=
+
+Características:
+1. Recursos são externos
+2. Comunicação deve ser segura
+3. Acesso dev eser por sessão
+4. Verificar contexto
+5. Menor privilégio
+6. Validar continuamente
+7. Melhorar a postura da empresa
+
+=“O elo mais fraco de segurança da empresa não é a infraestrutura e nem a aplicação, mas as pessoas.”=
+
+
+* AWS: subnets, routes e bastion
+** VPC: a rede privada da AWS
+A VPC é estruturada da seguinte forma:
+
+- Subnet pública: rota -> Internet Gateway
+  - ALB
+  - NAT Gateway
+  - Bastion
+- Subnet privada: rota -> NAT Gateway (somente saída)
+  - EC2 / ECS
+  - RDS
+
+** Bastion Host
+Muito usado como único ponto de entrada SSH, é um host para acesso administrativo único, disponibilizado através de um servidor hardened.
+
+*** Fluxo
+- Laptop admin
+- Internet
+- Bastion - IP público
+- Servidor interno - IP privado
+
+*** Alternativa moderna
+Systems Manager Session Manager
+- TeamViewer
+- Remina
+
+Sem IP público e logs automáticos
+
+
+* Comparações entre métodos clássicos e AWS
+| clássico                      | equivalente AWS                       |
+|-------------------------------+---------------------------------------|
+| VLAN                          | Subnet                                |
+| Subnet pública / DMZ          | Subnet pública + Internet Gateway     |
+| Subnet privada / rede interna | Subnet privada + NAT Gateway          |
+| Firewall de borda (externo)   | NACL - stateless - subnet             |
+| Firewall interno              | Security Group - stateful - instância |
+| Bastion host                  | Bastion EC2 ou SSM Session Manager    |
+| ACL de roteador               | NACL com regras numeradas             |

@@ -1,0 +1,136 @@
+* Atualização de pacotes
+#+begin_src shell
+sudo apt update && sudo apt upgrade -y
+sudo apt list --upgradable | grep -i security
+#+end_src
+
+
+* Desativação de serviços
+#+begin_src shell
+systemctl list-units --type=service
+sudo systemctl disable --now vsftpd   # não inicia o serviço durante a inicialização do sitema
+sudo systemctl stop --now vsftpd      # encerra o serviço imediatamente, durante o runtime do sistema
+sudo systemctl disable --now telnet
+sudo systemctl stop --now telnet
+#+end_src
+#+results:
+: vsftpd.service
+: Loaded: disabled
+: Active: inactive (dead)
+
+
+* Configuração do SSH
+** Abertura da configuração
+#+begin_src shell
+sudo nano /etc/ssh/sshd_config
+#+end_src
+
+** Configuração recomendada
+#+begin_src text
+PermitRootLogin no           # sem root remoto
+PasswordAuthentication no    # realiza conexões apenas através de chaves SSH
+Port 2222                    # altera porta de conexão
+AllowUsers guest admin       # define usuários específicos permitidos
+AllowGroups dev testing      # define grupos específicos permitidos
+ClientAliveInterval 300      # confere o status da conexão, em segundos
+ClientAliveCountMax 2        # limita a quantidade de status negativos antes de interromper a conexão
+#+end_src
+
+** Reinicialização do serviço
+#+begin_src shell
+sudo systemctl restart sshd
+ss -tlnp | grep 2222
+#+end_src
+#+results:
+: LISTEN	0	128	0.0.0.0:2222
+
+
+* Bloqueio de serviços
+** Instalação do ufw
+#+begin_src shell
+sudo apt install ufw
+sudo ufw default deny incoming   # fecha todas as portas
+sudo ufw allow 2222/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable                  # abre apenas as portas informadas acima
+#+end_src
+
+** Status após alterações
+#+begin_src text
+Status: active
+Default: deny (incoming)
+
+2222/tcp  ALLOW  Anywhere
+80/tcp    ALLOW  Anywhere
+443/tcp   ALLOW  Anywhere
+#+end_src
+
+
+* Bloqueio de IPs por tentativas de brute force
+** Instalação
+#+begin_src shell
+sudo apt install fail2ban
+sudo cp jail.conf jail.local
+#+end_src
+
+** Configuração
+#+begin_src text
+[sshd]
+enabled = true
+port = 2222
+maxretry = 3
+bantime = 3600
+#+end_src
+
+** Ativação
+#+begin_src shell
+sudo systemctl enable --now fail2ban
+fail2ban-client status sshd
+#+end_src
+
+** Output de status
+#+begin_src text
+Currently banned: 2
+Banned IP list: 203.0.113.8 198.51.100.4
+#+end_src
+
+* Comparação de serviços disponíveis para uso externo
+** Antes
+#+begin_src text
+21 ftp
+22 ssh
+23 telnet
+25 smtp
+80 http
+111 rpcbind
+139 netbios
+445 smb
+3306 mysql
+#+end_src
+
+** Depois
+#+begin_src text
+80 http
+443 https
+2222 ssh
+#+end_src
+
+Menos serviços expostos, versões corrigidas, menos vetores de ataque.
+
+
+* Aplicações para servidores Linux
+** Essenciais
+1. update + upgrade
+2. desativar serviços
+3. configurar UFW
+4. configurar SSH
+5. instalar fail2ban
+
+** Recomendados
+1. unnatended-upgrades (configura o que precisa de upgrade)
+2. lynis
+3. logrotate
+4. revisão de permissões
+
+Comece pelo essencial; automatize depois; revise sempre.
